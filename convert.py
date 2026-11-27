@@ -90,6 +90,7 @@ class InvTypesConverter(SDEConverter):
         "description",
         "mass",
         "volume",
+        "packagedVolume",
         "capacity",
         "portionSize",
         "raceID",
@@ -111,6 +112,8 @@ class InvTypesConverter(SDEConverter):
                 "description": self.get_localized(obj, "description"),
                 "mass": obj.get("mass"),
                 "volume": obj.get("volume"),
+                # Ships store their assembled size in volume; hauling uses this one.
+                "packagedVolume": obj.get("packagedVolume"),
                 "capacity": obj.get("capacity"),
                 "portionSize": obj.get("portionSize"),
                 "raceID": obj.get("raceID"),
@@ -213,7 +216,7 @@ class IndustryActivityConverter(SDEConverter):
     def convert(self):
         rows = []
         for obj in self.read_jsonl("blueprints.jsonl"):
-            blueprint_id = obj.get("blueprintTypeID")
+            blueprint_id = obj.get("blueprintTypeID", obj.get("_key"))
             activities = obj.get("activities", {})
             for activity_name, activity_data in activities.items():
                 activity_id = self.ACTIVITY_IDS.get(activity_name)
@@ -244,7 +247,7 @@ class IndustryActivityMaterialsConverter(SDEConverter):
     def convert(self):
         rows = []
         for obj in self.read_jsonl("blueprints.jsonl"):
-            blueprint_id = obj.get("blueprintTypeID")
+            blueprint_id = obj.get("blueprintTypeID", obj.get("_key"))
             activities = obj.get("activities", {})
             for activity_name, activity_data in activities.items():
                 activity_id = self.ACTIVITY_IDS.get(activity_name)
@@ -278,7 +281,7 @@ class IndustryActivityProductsConverter(SDEConverter):
         # First pass: build lookup of blueprintTypeID -> maxProductionLimit
         max_prod_limits = {}
         for obj in self.read_jsonl("blueprints.jsonl"):
-            bp_id = obj.get("blueprintTypeID")
+            bp_id = obj.get("blueprintTypeID", obj.get("_key"))
             limit = obj.get("maxProductionLimit")
             if bp_id is not None and limit is not None:
                 max_prod_limits[bp_id] = limit
@@ -286,7 +289,7 @@ class IndustryActivityProductsConverter(SDEConverter):
         # Second pass: emit rows, attaching maxProductionLimit for invention products
         rows = []
         for obj in self.read_jsonl("blueprints.jsonl"):
-            blueprint_id = obj.get("blueprintTypeID")
+            blueprint_id = obj.get("blueprintTypeID", obj.get("_key"))
             activities = obj.get("activities", {})
             for activity_name, activity_data in activities.items():
                 activity_id = self.ACTIVITY_IDS.get(activity_name)
@@ -325,7 +328,7 @@ class IndustryActivitySkillsConverter(SDEConverter):
     def convert(self):
         rows = []
         for obj in self.read_jsonl("blueprints.jsonl"):
-            blueprint_id = obj.get("blueprintTypeID")
+            blueprint_id = obj.get("blueprintTypeID", obj.get("_key"))
             activities = obj.get("activities", {})
             for activity_name, activity_data in activities.items():
                 activity_id = self.ACTIVITY_IDS.get(activity_name)
